@@ -4,12 +4,14 @@ NimModel <- nimbleCode({
   #--------------------------------------------------------------
   logit(p.y) ~ dlogis(0,1)
   lambda.y ~ dunif(0,5)
-  #match parameters. Assuming no variation across classifiers, but can modify code below to allow that.
-  for(m in 1:2){ #m=1 is correct score, m=2 is incorrect score
-    for(c in 1:n.cat){
-      alpha.match[m,c] <- 1 #dirichlet prior parameter. Can use prior distribution as well, with support in (0,Inf)
+  #Independent match/nonmatch score distributions for each parameter group.
+  for(g in 1:n.score.groups){
+    for(q in 1:2){ #q=1 match, q=2 nonmatch
+      for(c in 1:n.cat){
+        alpha.match[g,q,c] <- 1
+      }
+      pi.match[g,q,1:n.cat] ~ ddirch(alpha.match[g,q,1:n.cat])
     }
-    pi.match[m,1:n.cat] ~ ddirch(alpha.match[m,1:n.cat])
   }
   #--------------------------------------------------------------
   lambda.N ~ dunif(0,1000) #expected N
@@ -19,7 +21,7 @@ NimModel <- nimbleCode({
   }
   for(o in 1:n.classifiers){
     for(q in 1:2){
-      pi.match.use[o,q,1:n.cat] <- pi.match[q,1:n.cat]
+      pi.match.use[o,q,1:n.cat] <- pi.match[score.group[o],q,1:n.cat]
     }
   }
   #Pairwise score likelihood evaluated in a single node

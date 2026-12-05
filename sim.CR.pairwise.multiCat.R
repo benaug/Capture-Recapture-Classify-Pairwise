@@ -1,13 +1,31 @@
 sim.CR.pairwise.multiCat <-
   function(lambda.N=NA,p.y=NA,lambda.y=NA,K=NA,pi.match=NA,n.classifiers=NA,seed=NA){
     library(VGAM)
-    if(K==1)stop("K can't be 1 in classical CR")
+    if(K==1){
+      stop("K can't be 1 in classical CR")
+    }
     if(!is.na(seed)){
       set.seed(seed)
     }
-    if(!is.matrix(pi.match))stop("pi.match must be a matrix of dimension 2 x n.cat")
-    if(nrow(pi.match)!=2)stop("pi.match must be a matrix of dimension 2 x n.cat")
-    
+    #Accept a shared 2 x n.cat matrix or classifier-specific array.
+    if(is.matrix(pi.match)){
+      if(nrow(pi.match)!=2){
+        stop("pi.match must have two match-status rows")
+      }
+      n.cat <- ncol(pi.match)
+      pi.match <- array(rep(as.vector(pi.match),each=n.classifiers),
+                        dim=c(n.classifiers,2,n.cat))
+    }else{
+      if(length(dim(pi.match))!=3 || dim(pi.match)[1]!=n.classifiers || dim(pi.match)[2]!=2){
+        stop("pi.match must have dimensions n.classifiers x 2 x n.cat")
+      }
+      n.cat <- dim(pi.match)[3]
+    }
+    if(n.cat<2 || any(!is.finite(pi.match)) || any(pi.match<0) ||
+       any(abs(apply(pi.match,c(1,2),sum)-1)>1e-8)){
+      stop("Each match-status probability vector must sum to one")
+    }
+
     N <- rpois(1,lambda.N)
     
     #Capture individuals
@@ -50,12 +68,12 @@ sim.CR.pairwise.multiCat <-
       for(i in 1:(n.samples-1)){
         for(j in (i+1):n.samples){
           match.type[i,j] <- 1*(ID[i]==ID[j]) + 2*(ID[i]!=ID[j])
-          scores[o,i,j] <- sample.int(ncol(pi.match),1,prob=pi.match[match.type[i,j],])
+          scores[o,i,j] <- sample.int(n.cat,1,prob=pi.match[o,match.type[i,j],])
         }
       }
     }
     
     out<-list(this.k=this.k,scores=scores,match.type=match.type,ID=ID,n.samples=n.samples,
-              K=K,N=N,n=n,y=y,n.cat=ncol(pi.match),seed=seed)
+              K=K,N=N,n=n,y=y,n.cat=n.cat,seed=seed)
     return(out)
   }

@@ -13,7 +13,25 @@ n.classifiers <- 3
 pi.match <- matrix(c(0.8,0.15,0.05, #match parameters, P(observe 1,2,3|match)
                      0.1,0.2,0.7), #nonmatch parameters, P(observe 1,2,3|nonmatch)
                    byrow=TRUE,ncol=3)
-n.cat <- ncol(pi.match)
+
+# #Optional classifier-specific simulation probabilities (independent of fitted groups).
+# #Example for 3 classifiers with different discriminatory abilities.
+# pi.match <- array(NA,c(n.classifiers,2,ncol(pi.match)))
+# #Classifier 1: intermediate
+# pi.match[1,1,] <- c(0.80,0.15,0.05)
+# pi.match[1,2,] <- c(0.10,0.20,0.70)
+# #Classifier 2: least informative
+# pi.match[2,1,] <- c(0.65,0.25,0.10)
+# pi.match[2,2,] <- c(0.20,0.30,0.50)
+# #Classifier 3: most informative
+# pi.match[3,1,] <- c(0.90,0.08,0.02)
+# pi.match[3,2,] <- c(0.05,0.15,0.80)
+
+if(is.matrix(pi.match)){
+  n.cat <- ncol(pi.match)
+}else{
+  n.cat <- dim(pi.match)[3]
+}
 
 data <- sim.CR.pairwise.multiCat(lambda.N=lambda.N,p.y=p.y,lambda.y=lambda.y,K=K,pi.match=pi.match,
                                  n.classifiers=n.classifiers)
@@ -44,17 +62,43 @@ source("init.data.CR.pairwise.multiCat.R")
 source("Nimble Functions CR pairwise multiCat.R") #nimble functions used in data simulator
 source("NimbleModel CR pairwise multiCat.R")
 
-M <- 200 #data augmentation limit. Must be larger than simulated N. If N posterior hits M, need to raise M and try again.
-if(M<=data$N)stop("Raise M to be larger than N.")
+M <- 150 #data augmentation limit. Must be larger than simulated N. If N posterior hits M, need to raise M and try again.
+if(M<=data$N){
+  stop("Raise M to be larger than N.")
+}
 
-#score-based initialization using rough starting score parameters (not necessarily truth).
-pi.match.init <- matrix(c(0.95,0.05,0.05,0.05,0.05,0.95),byrow=TRUE,ncol=3)
-pi.match.init <- pi.match.init/rowSums(pi.match.init) #normalize rows
-score.init <- pi.match.init
+#Fitted score parameter groups: shared, separate, or partially shared.
+shared.score.pars <- TRUE  #make sure you set this how you intend!
+if(shared.score.pars){
+  score.group <- rep(1,n.classifiers)
+}else{
+  score.group <- 1:n.classifiers
+}
+#score.group <- c(1,1,2) #example: first two classifiers share parameters
+if(length(score.group)!=n.classifiers || anyNA(score.group) ||
+   any(score.group<1) || any(score.group!=floor(score.group)) ||
+   !identical(sort(unique(as.integer(score.group))),seq_len(max(score.group)))){
+  stop("score.group must contain consecutive positive integer groups starting at 1")
+}
+score.group <- as.integer(score.group)
+n.score.groups <- max(score.group)
+
+#Rough starting probabilities for each fitted parameter group.
+#Works for both two and three score categories (and larger n.cat).
+pi.match.init <- matrix(0.05,2,n.cat)
+pi.match.init[1,1] <- 0.95
+pi.match.init[2,n.cat] <- 0.95
+pi.match.init <- pi.match.init/rowSums(pi.match.init)
+pi.match.init <- array(rep(as.vector(pi.match.init),each=n.score.groups),
+                       dim=c(n.score.groups,2,n.cat))
+#Optional: edit individual group probability vectors before expanding.
+#Expand to classifier-specific probabilities for clustering and anchor selection.
+score.init <- pi.match.init[score.group,,,drop=FALSE]
+#score.init can also be specified independently as a shared matrix or classifier array.
+score.init <- expand.score.init(score.init,n.classifiers)
 
 nimbuild <- init.data.CR.pairwise.multiCat(data=data,M=M,initTrue=FALSE,score.init=score.init)
 n.samples <- nimbuild$n.samples
-if(n.samples<1) stop("This test script requires at least one sample.")
 
 Niminits <- list(z=nimbuild$z,N=nimbuild$N, #must initialize N to sum(z.init)
                  lambda.N=nimbuild$N, #converges faster if lambda.N initialized consistent with N
@@ -62,7 +106,8 @@ Niminits <- list(z=nimbuild$z,N=nimbuild$N, #must initialize N to sum(z.init)
                  y.true=nimbuild$y.true,pi.match=pi.match.init)
 
 #constants for Nimble
-constants <- list(M=M,n.samples=n.samples,K=K,n.cat=n.cat,scores=data$scores,n.classifiers=n.classifiers)
+constants <- list(M=M,n.samples=n.samples,K=K,n.cat=n.cat,scores=data$scores,n.classifiers=n.classifiers,
+                  score.group=score.group,n.score.groups=n.score.groups)
 
 #supply data to nimble
 Nimdata <- list(y.true=matrix(NA,nrow=M,ncol=K),scores.dummy=0)
@@ -93,7 +138,6 @@ conf$addSampler(target="y.true",type='IDSampler',
 
 #add N/z sampler
 z.ups <- round(M*0.25) # how many N/z proposals per iteration? Not sure what is optimal, setting to 50% of M here.
-# conf$removeSampler("N")
 #nodes used for update, calcNodes + z nodes
 y.nodes <- Rmodel$expandNodeNames(paste("y.true[1:",M,",1:",K,"]"))
 N.node <- Rmodel$expandNodeNames(paste("N"))
@@ -111,7 +155,7 @@ use.SM <- TRUE #set TRUE to enable
 sm.ups <- 100 #joint proposals per MCMC iteration
 sm.anchor.probs <- c(0.05,0.10,0.85) #uniform, ambiguous, match-favoring
 sm.anchor.c <- 0.5 #ambiguity weight exp(-c*abs(LLR))
-sm.report <- 500 #print cumulative attempts/acceptances; 0 disables reporting
+sm.report <- 0 #print cumulative attempts/acceptances; 0 disables reporting
 if(use.SM){
   if(length(sm.anchor.probs)!=3 || any(!is.finite(sm.anchor.probs)) ||
      any(sm.anchor.probs<0) || sum(sm.anchor.probs)<=0){
@@ -131,9 +175,7 @@ if(use.SM){
     for(r in seq_along(llr)){
       i <- sm.anchor.pairs[r,1]
       j <- sm.anchor.pairs[r,2]
-      ss <- data$scores[,i,j]
-      ss <- ss[!is.na(ss)]
-      llr[r] <- sum(log(score.init[1,ss])-log(score.init[2,ss]))
+      llr[r] <- score.init.LLR(data$scores,i,j,score.init)
     }
     if(any(!is.finite(llr))){
       stop("Anchor LLRs must be finite; check score.init")
@@ -174,7 +216,7 @@ Cmcmc <- compileNimble(Rmcmc, project = Rmodel)
 
 # Run the model.
 start.time2 <- Sys.time()
-Cmcmc$run(2000,reset=FALSE,time=TRUE) #can keep running this line to extend sampler
+Cmcmc$run(2000,reset=FALSE) #can keep running this line to extend sampler
 end.time <- Sys.time()
 end.time - start.time  # total time for compilation, replacing samplers, and fitting
 end.time - start.time2 # post-compilation run time
@@ -184,7 +226,7 @@ plot(mcmc(mvSamples[500:nrow(mvSamples),])) #discarding some burnin here. Can't 
 
 lambda.N #target expected abundance
 data$N #target realized abundance
-data$n #target number detected (n)
+data$n #target number detected
 
 #Inspect cumulative split-merge acceptance statistics.
 getSMdiagnostics <- function(){
@@ -197,7 +239,7 @@ getSMdiagnostics <- function(){
 }
 if(use.SM){
   print(getSMdiagnostics(),row.names=FALSE)
-  #Optional: reset acceptance statistics after burn-in without
+  #Optional: reset acceptance statistics without
   #resetting the MCMC or discarding posterior samples.
   #Cmcmc$samplerFunctions[[sm.idx]]$resetDiagnostics()
 }
