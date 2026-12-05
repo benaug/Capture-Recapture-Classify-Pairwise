@@ -94,7 +94,7 @@ use.SM <- TRUE #set TRUE to enable
 sm.ups <- 100 #joint proposals per MCMC iteration
 sm.anchor.probs <- c(0.05,0.10,0.85) #uniform, ambiguous, match-favoring (should be most efficient)
 sm.anchor.c <- 0.5 #ambiguity weight exp(-c*abs(LLR))
-sm.report <- 500 #print cumulative attempts/acceptances; 0 disables reporting
+sm.report <- 0 #print cumulative attempts/acceptances; 0 disables reporting
 if(use.SM){
   if(length(sm.anchor.probs)!=3 || any(!is.finite(sm.anchor.probs)) ||
      any(sm.anchor.probs<0) || sum(sm.anchor.probs)<=0){
@@ -158,7 +158,7 @@ Cmcmc <- compileNimble(Rmcmc, project = Rmodel)
 
 # Run the model.
 start.time2 <- Sys.time()
-Cmcmc$run(2000,reset=FALSE,time=TRUE) #can keep running this line to extend sampler
+Cmcmc$run(2000,reset=FALSE) #can keep running this line to extend sampler
 end.time <- Sys.time()
 end.time - start.time  # total time for compilation, replacing samplers, and fitting
 end.time - start.time2 # post-compilation run time
@@ -168,7 +168,7 @@ plot(mcmc(mvSamples[500:nrow(mvSamples),])) #discarding some burnin here. Can't 
 
 lambda.N #target expected abundance
 data$N #target realized abundance
-data$n #target number detected (n)
+data$n #target number detected
 
 
 #Inspect cumulative split-merge acceptance statistics.
@@ -182,7 +182,7 @@ getSMdiagnostics <- function(){
 }
 if(use.SM){
   print(getSMdiagnostics(),row.names=FALSE)
-  #Optional: reset acceptance statistics after burn-in without
+  #Optional: reset acceptance statistics without
   #resetting the MCMC or discarding posterior samples.
   #Cmcmc$samplerFunctions[[sm.idx]]$resetDiagnostics()
 }
