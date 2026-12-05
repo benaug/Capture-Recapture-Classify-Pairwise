@@ -32,7 +32,7 @@ source("init.data.CR.pairwise.Poisson.R")
 source("Nimble Functions CR pairwise Poisson.R") #nimble functions used in data simulator
 source("NimbleModel CR pairwise Poisson.R")
 
-M <- 150 #data augmentation limit. Must be larger than simulated N. If N posterior hits M, need to raise M and try again.
+M <- 200 #data augmentation limit. Must be larger than simulated N. If N posterior hits M, need to raise M and try again.
 if(M<=data$N)stop("Raise M to be larger than N.")
 
 #score-based initialization using rough starting score parameters (not necessarily truth).
