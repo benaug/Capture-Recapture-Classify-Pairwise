@@ -1,10 +1,10 @@
 sim.CR.pairwise.obsHurdlePoisson.scorePoisson <-
-  function(lambda.N=NA,p.y=NA,lambda.y=NA,K=NA,lambda.match=NA,seed=NA){
+  function(lambda.N=NA,p.y=NA,lambda.y=NA,K=NA,lambda.match=NA,seed=NULL){
     library(VGAM)
     if(K==1){
       stop("K can't be 1 in classical CR")
     }
-    if(!is.na(seed)){
+    if(!is.null(seed)&&!is.na(seed)){
       set.seed(seed)
     }
     N <- rpois(1,lambda.N)

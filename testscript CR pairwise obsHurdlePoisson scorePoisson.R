@@ -3,9 +3,10 @@ lambda.N <- 75 #expected N
 p.y <- 0.2 #detection prob
 lambda.y <- 1.5 #count lambda|detection
 K <- 5
+seed <- NULL
 lambda.match <- c(16,6) #correct/incorrect
 
-data <- sim.CR.pairwise.obsHurdlePoisson.scorePoisson(lambda.N=lambda.N,p.y=p.y,lambda.y=lambda.y,K=K,lambda.match=lambda.match)
+data <- sim.CR.pairwise.obsHurdlePoisson.scorePoisson(lambda.N=lambda.N,p.y=p.y,lambda.y=lambda.y,K=K,lambda.match=lambda.match,seed=seed)
 
 data$N #realized N
 data$n #number of inds captured

@@ -117,14 +117,14 @@ validate.pairs <- function(data,n.validate=0,validation.strategy="high",validati
 }
 
 sim.CR.pairwise.obsHurdlePoisson.scoreMultiCat.validate <-
-  function(lambda.N=NA,p.y=NA,lambda.y=NA,K=NA,pi.match=NA,n.classifiers=NA,seed=NA,n.validate=0,validation.strategy="high",
+  function(lambda.N=NA,p.y=NA,lambda.y=NA,K=NA,pi.match=NA,n.classifiers=NA,seed=NULL,n.validate=0,validation.strategy="high",
            validation.fraction=NULL,validation.score=NULL,validation.prior=0.02,
            validation.strata=5,validation.seed=NULL){
     library(VGAM)
     if(K==1){
       stop("K can't be 1 in classical CR")
     }
-    if(!is.na(seed)){
+    if(!is.null(seed)&&!is.na(seed)){
       set.seed(seed)
     }
     #Accept a shared 2 x n.cat matrix or classifier-specific array.

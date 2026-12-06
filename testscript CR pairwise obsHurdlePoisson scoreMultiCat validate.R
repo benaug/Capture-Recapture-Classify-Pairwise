@@ -3,6 +3,7 @@ lambda.N <- 75 #expected N
 p.y <- 0.2 #detection prob
 lambda.y <- 1.5 #count lambda|detection
 K <- 5
+seed <- NULL
 n.classifiers <- 3
 if(n.classifiers<2){
   stop("The multiCat NIMBLE model requires at least two classifiers.")
@@ -53,7 +54,7 @@ validation.strata <- 5
 validation.seed <- NULL #optional separate seed for pair selection
 
 data <- sim.CR.pairwise.obsHurdlePoisson.scoreMultiCat.validate(lambda.N=lambda.N,p.y=p.y,lambda.y=lambda.y,K=K,pi.match=pi.match,
-                                 n.classifiers=n.classifiers,n.validate=n.validate,validation.strategy=validation.strategy,
+                                 n.classifiers=n.classifiers,seed=seed,n.validate=n.validate,validation.strategy=validation.strategy,
   validation.fraction=validation.fraction,validation.score=validation.score,validation.prior=validation.prior,
   validation.strata=validation.strata,validation.seed=validation.seed)
 

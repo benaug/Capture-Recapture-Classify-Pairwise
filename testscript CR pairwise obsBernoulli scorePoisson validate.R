@@ -2,6 +2,7 @@ source("sim.CR.pairwise.obsBernoulli.scorePoisson.validate.R")
 lambda.N <- 75 #expected N
 p.y <- 0.2 #detection prob
 K <- 5
+seed <- NULL
 lambda.match <- c(16,6) #correct/incorrect
 
 #Human validation design (selection uses observed scores only).
@@ -13,7 +14,7 @@ validation.prior <- 0.02 #rough prior probability of a match for ambiguity targe
 validation.strata <- 5
 validation.seed <- NULL #optional separate seed for pair selection
 
-data <- sim.CR.pairwise.obsBernoulli.scorePoisson.validate(lambda.N=lambda.N,p.y=p.y,K=K,lambda.match=lambda.match,
+data <- sim.CR.pairwise.obsBernoulli.scorePoisson.validate(lambda.N=lambda.N,p.y=p.y,K=K,lambda.match=lambda.match,seed=seed,
   n.validate=n.validate,validation.strategy=validation.strategy,validation.fraction=validation.fraction,
   validation.score=validation.score,validation.prior=validation.prior,
   validation.strata=validation.strata,validation.seed=validation.seed)

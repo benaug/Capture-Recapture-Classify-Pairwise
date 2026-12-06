@@ -2,9 +2,10 @@ source("sim.CR.pairwise.obsBernoulli.scorePoisson.R")
 lambda.N <- 75 #expected N
 p.y <- 0.2 #detection prob
 K <- 5
+seed <- NULL
 lambda.match <- c(16,6) #correct/incorrect
 
-data <- sim.CR.pairwise.obsBernoulli.scorePoisson(lambda.N=lambda.N,p.y=p.y,K=K,lambda.match=lambda.match)
+data <- sim.CR.pairwise.obsBernoulli.scorePoisson(lambda.N=lambda.N,p.y=p.y,K=K,lambda.match=lambda.match,seed=seed)
 
 data$N #realized N
 data$n #number of inds captured

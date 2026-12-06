@@ -2,6 +2,7 @@ source("sim.CR.pairwise.obsBernoulli.scoreMultiCat.R")
 lambda.N <- 75 #expected N
 p.y <- 0.2 #detection prob
 K <- 5
+seed <- NULL
 n.classifiers <- 3
 if(n.classifiers<2){
   stop("The multiCat NIMBLE model requires at least two classifiers.")
@@ -43,7 +44,7 @@ if(is.matrix(pi.match)){
 }
 
 data <- sim.CR.pairwise.obsBernoulli.scoreMultiCat(lambda.N=lambda.N,p.y=p.y,K=K,pi.match=pi.match,
-                                 n.classifiers=n.classifiers)
+                                 n.classifiers=n.classifiers,seed=seed)
 
 data$N #realized N
 data$n #number of inds captured

@@ -1,9 +1,9 @@
 sim.CR.pairwise.obsBernoulli.scoreMultiCat <-
-  function(lambda.N=NA,p.y=NA,K=NA,pi.match=NA,n.classifiers=NA,seed=NA){
+  function(lambda.N=NA,p.y=NA,K=NA,pi.match=NA,n.classifiers=NA,seed=NULL){
     if(K==1){
       stop("K can't be 1 in classical CR")
     }
-    if(!is.na(seed)){
+    if(!is.null(seed)&&!is.na(seed)){
       set.seed(seed)
     }
     #Accept a shared 2 x n.cat matrix or classifier-specific array.
