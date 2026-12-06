@@ -225,6 +225,7 @@ IDSampler <- nimbleFunction(
     this.k <- control$this.k
     calcNodes.y.true <- control$calcNodes.y.true
     scores <- control$scores
+    storage.mode(scores) <- "double"
     score.node <- control$score.node
     calcNodes.all <- control$calcNodes.all
   },
@@ -363,6 +364,8 @@ IDSampler <- nimbleFunction(
       model$capcounts <<- capcounts
       model$n[1] <<- n
       mvSaved["ID",1] <<- ID
+      mvSaved["capcounts",1] <<- model$capcounts
+      mvSaved["n",1][1] <<- model$n[1]
       copy(from=model,to=mvSaved,row=1,nodes=calcNodes.all,logProb=TRUE)
     }
   },
@@ -415,6 +418,7 @@ IDSamplerSM <- nimbleFunction(
     n.samples <- control$n.samples
     this.k <- control$this.k
     scores <- control$scores
+    storage.mode(scores) <- "double"
     
     calcNodes.y.true <- control$calcNodes.y.true
     score.node <- control$score.node
@@ -694,6 +698,8 @@ IDSamplerSM <- nimbleFunction(
       model$capcounts <<- capcounts
       model$n[1] <<- Getncap(capcounts,ID)
       mvSaved["ID",1] <<- ID
+      mvSaved["capcounts",1] <<- model$capcounts
+      mvSaved["n",1][1] <<- model$n[1]
       mvSaved["z",1] <<- z
       copy(from=model,to=mvSaved,row=1,nodes=calcNodes.all,logProb=TRUE)
     }

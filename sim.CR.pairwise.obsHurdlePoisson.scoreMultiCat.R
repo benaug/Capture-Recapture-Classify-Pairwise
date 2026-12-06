@@ -27,6 +27,9 @@ sim.CR.pairwise.obsHurdlePoisson.scoreMultiCat <-
     }
 
     N <- rpois(1,lambda.N)
+    if(N<1){
+      stop("No individuals simulated; increase lambda.N.")
+    }
     
     #Capture individuals
     y.det <- y.count <- matrix(0,N,K)
@@ -40,11 +43,14 @@ sim.CR.pairwise.obsHurdlePoisson.scoreMultiCat <-
     }
     
     #discard uncaptured inds
-    caught <- which(apply(y.count,c(1),sum)>0)
+    caught <- which(rowSums(y.count)>0)
     y.true <- y.count
-    y <- y.count[caught,]
+    y <- y.count[caught,,drop=FALSE]
     n <- length(caught)
     n.samples <- sum(y)
+    if(n.samples<2){
+      stop("Fewer than two simulated samples; increase N or detection probability.")
+    }
     
     #disaggregate samples
     ID <- this.k <- rep(NA,n.samples)

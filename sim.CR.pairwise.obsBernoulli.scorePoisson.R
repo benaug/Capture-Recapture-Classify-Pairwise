@@ -7,6 +7,9 @@ sim.CR.pairwise.obsBernoulli.scorePoisson <-
       set.seed(seed)
     }
     N <- rpois(1,lambda.N)
+    if(N<1){
+      stop("No individuals simulated; increase lambda.N.")
+    }
     
     #Capture individuals at most once per occasion.
     y.true <- matrix(rbinom(N*K,1,p.y),N,K)

@@ -78,7 +78,7 @@ if(M<=data$N){
 }
 
 #Fitted score parameter groups: shared, separate, or partially shared.
-shared.score.pars <- TRUE
+shared.score.pars <- FALSE
 if(shared.score.pars){
   score.group <- rep(1,n.classifiers)
 }else{
