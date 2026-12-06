@@ -416,6 +416,27 @@ preserving missing values. The model likelihood and all sampler score
 differences use individual pairwise densities; no Poisson-specific
 sufficient statistics are used.</p>
 </div>
+<div id="related-spatial-capture-recapture-models" class="section level2">
+<h2>Related spatial capture-recapture models</h2>
+<p>Less well-developed spatial extensions of these latent-ID models are
+available in two related repositories:</p>
+<ul>
+<li><a href="https://github.com/benaug/SCR-Classify-Pairwise">SCR-Classify-Pairwise</a>:
+conventional spatial capture-recapture models that combine spatial
+detection information with pairwise identity scores. Versions with
+Poisson scores and categorical scores from multiple classifiers are
+provided.</li>
+<li><a href="https://github.com/benaug/RoyleYoung">RoyleYoung</a>:
+spatial capture-recapture models for area or transect searches in which
+individuals themselves, rather than their sign, are detected. These
+models represent realized individual locations during sampling,
+distinguish availability within the searched area from detection
+conditional on availability, and allow density and within-home-range
+resource-selection covariates. Latent-ID versions use spatial
+information alone or combine it with Poisson or zero-inflated negative
+binomial pairwise scores.</li>
+</ul>
+</div>
 <div id="files" class="section level2">
 <h2>Files</h2>
 <p>Each version has five scripts (40 R model scripts in total). For
@@ -654,6 +675,42 @@ mixing carefully under extensive validation. This limitation does not
 apply to the hurdle-Poisson observation model, which permits multiple
 detections per individual per occasion.</p>
 </div>
+</div>
+<div id="data-augmentation-and-alternative-likelihood-formulations" class="section level2">
+<h2>Data augmentation and alternative likelihood formulations</h2>
+<p>These models use unordered-z N-prior data augmentation, as described
+in <a href="https://github.com/benaug/SCR-N-Prior-Data-Augmentation">SCR-N-Prior-Data-Augmentation</a>.
+Rather than specifying independent Bernoulli priors on the population
+membership indicators (<code>z</code>), we place a prior directly on
+abundance (<code>N</code>). Conditional on <code>N</code>, all
+configurations of <code>z</code> containing exactly <code>N</code>
+included individuals among the <code>M</code> augmentation slots are
+equally probable, with probability <span class="math inline">\(1/\binom{M}{N}\)</span>. Included individuals need
+not occupy consecutive slots, which accommodates latent identities and a
+changing number of detected individuals. Custom joint updates of
+<code>N</code> and <code>z</code> account for this combinatorial term
+and the proposal probabilities. The current models use a Poisson prior
+on <code>N</code>, subject to the augmentation limit <code>M</code>.</p>
+<p>Under the current homogeneous detection model (<span class="math inline">\(M_0\)</span>) and Poisson abundance prior, the
+full conditional distribution of the number of undetected individuals,
+<code>N-n</code>, is Poisson with mean <span class="math inline">\(\lambda_N(1-p_y)^K\)</span>, truncated above at
+<code>M-n</code>. Thus, abundance and population membership could be
+updated jointly using Gibbs sampling rather than Metropolis–Hastings.
+However, we retain the more general Metropolis–Hastings approach to
+facilitate extensions to models with individual detection heterogeneity,
+spatial detection processes, and other forms of individual-level
+variation for which Gibbs updates may not be readily available.</p>
+<p>Alternatively, a semi-complete data likelihood could be used to
+integrate over the encounter histories and latent individual-level
+variables of undetected individuals. This would eliminate the need for
+population membership indicators and an upper data augmentation limit on
+abundance, potentially reducing computational costs and improving MCMC
+mixing. However, extensions involving individual heterogeneity or
+spatial detection may require numerical integration to calculate the
+marginal probability of remaining undetected. We retain the data
+augmentation formulation because of its flexibility and the relative
+ease with which more complex ecological process and observation models
+can be accommodated.</p>
 </div>
 <div id="numerical-safeguards" class="section level2">
 <h2>Numerical safeguards</h2>
