@@ -277,12 +277,6 @@ The joint TV tolerance of 0.03 is a configurable practical accuracy requirement:
 
 These checks rely on adequate mixing and a Markov chain CLT. No finite-chain test establishes stationarity or correctness for every dataset. Investigate persistent discrepancies across longer chains or seeds; do not rerun passing tests solely because an assessment was generated.
 
-### Testing status
-
-All 36 full configurations completed and passed the practical screening assessment in the reported tests. Those runs did not retain ordered draws, so they were not autocorrelation-adjusted passes.
-
-The current two-strategy split–merge anchor mixture (5% uniform, 95% match-favoring) requires renewed posterior testing; previous test results used the three-strategy implementation.
-
 ## Related work and repositories
 
 [SCR-Classify-Pairwise](https://github.com/benaug/SCR-Classify-Pairwise) is the spatial counterpart, with half-normal detection, spatially informed identity and split–merge proposals, and joint AC updates.
