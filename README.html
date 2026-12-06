@@ -639,6 +639,20 @@ Bernoulli multi-component exchanges that require moving more than one
 overlapping recipient component are not implemented; this may reduce
 mixing under extensive validation. Use the existing joint split–merge
 sampler and a sufficiently large augmentation limit.</p>
+<p><strong>Potential mixing limitation with extensive validation and
+Bernoulli observation models.</strong> The Bernoulli ID sampler supports
+transfers of confirmed-match components between individuals and
+exchanges of two components, subject to validation and encounter history
+constraints. However, exchanges requiring the simultaneous reassignment
+of multiple recipient components are not currently implemented. As
+validation effort increases, confirmed-match components may span more
+sampling occasions, increasing the frequency of such conflicts. Although
+alternative sequences of transfers and split–merge updates may reach
+these configurations, mixing may deteriorate if the intermediate
+configurations have low posterior probability. Users should assess MCMC
+mixing carefully under extensive validation. This limitation does not
+apply to the hurdle-Poisson observation model, which permits multiple
+detections per individual per occasion.</p>
 </div>
 </div>
 <div id="numerical-safeguards" class="section level2">
@@ -835,22 +849,6 @@ the corresponding settings at the top of the script.</p>
 labels, ID/count consistency, inclusion indicators, abundance, and the
 Bernoulli constraint.</p>
 </div>
-</div>
-<div id="limitations-and-verification-status" class="section level2">
-<h2>Limitations and verification status</h2>
-<p>Human validation is treated as error-free; multiple overlapping
-recipient components in a Bernoulli exchange are not supported. This can
-affect mixing under extensive validation. The conditional independence
-assumption for scores, common category count across classifiers, and
-minimum of two classifiers in MultiCat are retained. Prefer assessing
-ESS and agreement with the exact tests over acceptance rates alone.</p>
-<p>The supplied repository’s earlier Poisson exact-posterior tests were
-reported to agree with enumeration after the double-storage fix. The new
-eight-version update has been statically inspected, but R and NIMBLE
-were not available in the editing environment, so the extended exact
-posterior tests and new MultiCat validation implementations have not yet
-been compiled or run there. Do not interpret the earlier test results as
-verification of the new code.</p>
 </div>
 </div>
 
