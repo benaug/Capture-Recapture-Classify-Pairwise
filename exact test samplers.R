@@ -10,7 +10,7 @@ validation.mode <- "none" # "none", "zero", or "validate"
 samplers <- c("Z","SM") # c("ID","Z"), c("Z","SM"), or c("ID","Z","SM")
 niter <- 300000 # use 1000 for a quick compilation/debugging test
 seed <- 1
-lambda.N <- 4 # increase to 20 to stress the augmentation boundary
+lambda.N <- 4 #increase to 20 to concentrate posterior mass near M
 napair <- c(2,5) # integer(0) disables deliberate missing scores
 shared.score.pars <- FALSE # MultiCat only
 burn <- 0.1 # fraction of MCMC samples discarded
