@@ -115,16 +115,12 @@ conf$addSampler(target = c("N"),
 #Optional joint birth-split / death-merge updates, in addition to IDSampler and zSampler.
 use.SM <- TRUE #set TRUE to enable
 sm.ups <- 100 #joint proposals per MCMC iteration
-sm.anchor.probs <- c(0.05,0.10,0.85) #uniform, ambiguous, match-favoring (should be most efficient)
-sm.anchor.c <- 0.5 #ambiguity weight exp(-c*abs(LLR))
+sm.anchor.probs <- c(0.05,0.95) #uniform, match-favoring
 sm.report <- 0 #print cumulative attempts/acceptances; 0 disables reporting
 if(use.SM){
-  if(length(sm.anchor.probs)!=3 || any(!is.finite(sm.anchor.probs)) ||
+  if(length(sm.anchor.probs)!=2 || any(!is.finite(sm.anchor.probs)) ||
      any(sm.anchor.probs<0) || sum(sm.anchor.probs)<=0){
     stop("Invalid sm.anchor.probs")
-  }
-  if(length(sm.anchor.c)!=1 || !is.finite(sm.anchor.c) || sm.anchor.c<0){
-    stop("Invalid sm.anchor.c")
   }
   sm.anchor.probs <- sm.anchor.probs/sum(sm.anchor.probs)
   #Fixed component anchor pairs: only pairs that could share an identity.
@@ -132,7 +128,7 @@ if(use.SM){
   sm.anchor.pairs <- which(upper.tri(nimbuild$incompatible) & nimbuild$incompatible==0,arr.ind=TRUE)
   if(nrow(sm.anchor.pairs)==0){
     sm.anchor.pairs <- matrix(c(1,1),1,2)
-    sm.anchor.cdf <- matrix(1,1,2)
+    sm.anchor.cdf <- matrix(1,1,1)
     sm.ups <- 0
   }else{
     llr <- numeric(nrow(sm.anchor.pairs))
@@ -153,11 +149,9 @@ if(use.SM){
     if(any(!is.finite(llr))){
       stop("Anchor LLRs must be finite; check score.init.")
     }
-    log.w.amb <- -sm.anchor.c*abs(llr)
     log.w.match <- plogis(llr,log.p=TRUE)
-    w.amb <- exp(log.w.amb-max(log.w.amb))
     w.match <- exp(log.w.match-max(log.w.match))
-    sm.anchor.cdf <- cbind(cumsum(w.amb/sum(w.amb)),cumsum(w.match/sum(w.match)))
+    sm.anchor.cdf <- matrix(cumsum(w.match/sum(w.match)),ncol=1)
     sm.anchor.cdf[nrow(sm.anchor.cdf),] <- 1
   }
   conf$addSampler(target="y.true",type='IDSamplerSM',
@@ -194,26 +188,10 @@ Cmcmc <- compileNimble(Rmcmc, project = Rmodel)
 start.time2 <- Sys.time()
 Cmcmc$run(2500,reset=FALSE) #can keep running this line to extend sampler
 end.time <- Sys.time()
-#Check the final compiled state against observed validation labels and encounter histories.
-check.validated.state <- function(model,nimbuild){
-  ID <- model$ID
-  pairs <- which(nimbuild$validation>0,arr.ind=TRUE)
-  if(nrow(pairs)>0){
-    q <- 1+as.integer(ID[pairs[,1]]!=ID[pairs[,2]])
-    stopifnot(all(q==nimbuild$validation[pairs]))
-  }
-  y.check <- matrix(0,nrow(model$y.true),ncol(model$y.true))
-  for(l in seq_along(ID)){
-    y.check[ID[l],nimbuild$this.k[l]] <- y.check[ID[l],nimbuild$this.k[l]]+1
-  }
-  stopifnot(all(y.check==model$y.true),all(model$z[ID]==1),sum(model$z)==model$N,
-            all(rowSums(y.check)==model$capcounts),sum(rowSums(y.check)>0)==model$n)
-  stopifnot(all(y.check<=1))
-  return(invisible(TRUE))
-}
-check.validated.state(Cmodel,nimbuild)
 end.time - start.time  # total time for compilation, replacing samplers, and fitting
 end.time - start.time2 # post-compilation run time
+
+print(check.CR.state(Cmodel,nimbuild))
 
 mvSamples <- as.matrix(Cmcmc$mvSamples)
 plot(mcmc(mvSamples[500:nrow(mvSamples),])) #discarding some burnin here. Can't plot 1st sample which is all NA
@@ -226,8 +204,8 @@ data$n #target number detected
 #Inspect cumulative split-merge acceptance statistics.
 getSMdiagnostics <- function(){
   d <- Cmcmc$samplerFunctions[[sm.idx]]$getDiagnostics()
-  out <- data.frame(anchor=rep(c("uniform","ambiguous","match-favoring"),each=2),
-                    move=rep(c("split","merge"),3),attempts=d[,1],accepted=d[,2],
+  out <- data.frame(anchor=rep(c("uniform","match-favoring"),each=2),
+                    move=rep(c("split","merge"),2),attempts=d[,1],accepted=d[,2],
                     acceptance.rate=ifelse(d[,1]>0,d[,2]/d[,1],NA),
                     mean.MH.prob=ifelse(d[,1]>0,d[,3]/d[,1],NA))
   return(out)

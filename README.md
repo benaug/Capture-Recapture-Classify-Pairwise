@@ -127,7 +127,7 @@ The N-prior MH add/remove sampler updates `N` and one undetected individual's me
 
 The joint sampler changes the sample assignments, population membership and abundance simultaneously.
 
-**1. Anchor selection.** Fixed anchor weights are constructed from observed score evidence, using fixed `score.init` parameters. The mixture uses uniform weights, weights favoring uncertain matches, and weights favoring probable matches; the latter two are based on `exp(-sm.anchor.c*abs(LLR))` and `plogis(LLR)`, respectively. The positive uniform component retains support. Incompatible anchors are excluded, including same-occasion Bernoulli anchors. Orientations are equiprobable. The selection probabilities cancel conditional on the ordered anchor pair and mixture component.
+**1. Anchor selection.** Fixed anchor weights are constructed from observed score evidence, using fixed `score.init` parameters. The mixture uses uniform weights and weights favoring probable matches, the latter proportional to `plogis(LLR)`. The default mixture probabilities are 0.05 and 0.95, respectively. The positive uniform component retains support. Incompatible anchors are excluded, including same-occasion Bernoulli anchors. Orientations are equiprobable. The selection probabilities cancel conditional on the ordered anchor pair and mixture component.
 
 **2. Split and merge proposals.** If both anchors have the same identity, select an excluded ID uniformly and propose a split; if none is available, reject. Otherwise propose a merge retaining the first anchor's ID and deactivating the second's. Reject merges that violate any validation or Bernoulli occasion constraint. Allocate non-anchor samples or indivisible confirmed-match components in a fixed order using their summed score LLRs to the two partial groups. Allocation probabilities are clipped away from zero and one. For a merge, the reverse split proposal probability is calculated using the same fixed order, assigning each sample or component to its original group and accumulating the log probabilities of those assignments.
 
@@ -140,12 +140,11 @@ The testscript settings include:
 ```r
 use.SM <- TRUE
 sm.ups <- 100
-sm.anchor.probs <- c(0.05,0.10,0.85)
-sm.anchor.c <- 0.5
+sm.anchor.probs <- c(0.05,0.95) #uniform, match-favoring
 sm.report <- 0
 ```
 
-The proposal scales and mixture weights are starting values, not empirically optimized settings. Diagnostics report attempts, acceptances and MH probabilities for splits and merges using uniform weights, weights favoring uncertain matches, or weights favoring probable matches. If no compatible anchor pairs are available, split–merge proposals are disabled.
+The proposal scales and mixture weights are starting values, not empirically optimized settings. Diagnostics report attempts, acceptances and MH probabilities for splits and merges using uniform weights or weights favoring probable matches. If no compatible anchor pairs are available, split–merge proposals are disabled.
 
 ### Potential mixing limitations under extensive validation
 
@@ -221,7 +220,7 @@ Total variation distance (TV) is half the sum of absolute differences in probabi
 | Top six partitions | Reference and sampled probabilities of the six most probable reference partitions. For example, `122314` assigns samples 1 and 5 to one individual, samples 2 and 3 to another, and samples 4 and 6 to two other individuals. |
 | `Stored/recalculated logProb` | Cached model log probability and the result of recalculating it at the final state; these should agree numerically. The script also checks sampled support and final ID, encounter history, capture count, membership, and abundance consistency. |
 
-Validation test scripts additionally call `check.validated.state(Cmodel,nimbuild)` to check labels, ID/count consistency, membership, abundance and Bernoulli restrictions.
+`check.CR.state()` is defined in each custom functions file and called in all eight regular test scripts. It independently reconstructs encounter histories and checks membership, abundance, validation (when applicable), Bernoulli occasion constraints and stored versus recalculated log probability.
 
 Agreement provides evidence of sampler correctness for tested cases, not a proof for all datasets or evidence of adequate parameter recovery or mixing on realistic datasets.
 
@@ -281,6 +280,8 @@ These checks rely on adequate mixing and a Markov chain CLT. No finite-chain tes
 ### Testing status
 
 All 36 full configurations completed and passed the practical screening assessment in the reported tests. Those runs did not retain ordered draws, so they were not autocorrelation-adjusted passes.
+
+The current two-strategy split–merge anchor mixture (5% uniform, 95% match-favoring) requires renewed posterior testing; previous test results used the three-strategy implementation.
 
 ## Related work and repositories
 

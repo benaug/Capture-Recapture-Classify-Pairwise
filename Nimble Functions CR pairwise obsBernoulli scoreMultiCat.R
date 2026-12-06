@@ -437,9 +437,9 @@ IDSamplerSM <- nimbleFunction(
     anchor.pairs <- control$sm.anchor.pairs
     anchor.cdf <- control$sm.anchor.cdf
     n.pairs <- nrow(anchor.pairs)
-    #Rows: uniform split/merge, ambiguous split/merge, match-favoring split/merge.
+    #Rows: uniform split/merge, match-favoring split/merge.
     #Columns: attempts (including incompatible merges and splits at N=M), accepted, sum MH probabilities.
-    diagnostics <- matrix(0,6,3)
+    diagnostics <- matrix(0,4,3)
   },
   run = function() {
     if(n.samples<2 | sm.ups<1){
@@ -484,7 +484,7 @@ IDSamplerSM <- nimbleFunction(
         hi <- n.pairs
         while(lo<hi){
           mid <- floor((lo+hi)/2)
-          if(u<anchor.cdf[mid,method-1]){
+          if(u<anchor.cdf[mid,1]){
             hi <- mid
           }else{
             lo <- mid+1
@@ -712,7 +712,7 @@ IDSamplerSM <- nimbleFunction(
     calls <<- calls+1
     if(sm.report>0){
       if(calls %% sm.report==0){
-        print("IDSamplerSM: uniform S/M, ambiguous S/M, match-favoring S/M; attempts, accepted, sum MH probability")
+        print("IDSamplerSM: uniform S/M, match-favoring S/M; attempts, accepted, sum MH probability")
         print(diagnostics)
       }
     }
@@ -739,7 +739,7 @@ IDSamplerSM <- nimbleFunction(
     },
     resetDiagnostics = function(){
       calls <<- 0
-      for(i in 1:6){
+      for(i in 1:4){
         for(j in 1:3){
           diagnostics[i,j] <<- 0
         }
@@ -750,3 +750,25 @@ IDSamplerSM <- nimbleFunction(
     }
   )
 )
+
+#Verify final ID/count/membership consistency and validation.
+check.CR.state <- function(model,nimbuild,tolerance=1e-8){
+  M <- nrow(model$y.true)
+  K <- ncol(model$y.true)
+  ID <- as.numeric(model$ID)
+  z <- as.numeric(model$z)
+  if(anyNA(ID)||any(ID<1|ID>M|ID!=floor(ID))||any(!z %in% 0:1)||any(z[ID]!=1)){
+    stop("Invalid latent IDs or membership.")
+  }
+  y.check <- matrix(0,M,K)
+  for(l in seq_along(ID)){
+    y.check[ID[l],nimbuild$this.k[l]] <- y.check[ID[l],nimbuild$this.k[l]]+1
+  }
+  stopifnot(all(y.check==model$y.true),all(rowSums(y.check)==model$capcounts),
+            sum(rowSums(y.check)>0)==model$n,sum(z)==model$N,model$N<=M)
+  stopifnot(all(y.check<=1))
+  stored <- model$getLogProb()
+  recalc <- model$calculate()
+  stopifnot(is.finite(stored),isTRUE(all.equal(stored,recalc,tolerance=tolerance)))
+  return(invisible(c(stored=stored,recalculated=recalc)))
+}

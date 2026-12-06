@@ -277,7 +277,7 @@ if("Z" %in% samplers){
      z.nodes=Rmodel$expandNodeNames("z"),calcNodes=c(N.node,calcNodes.y.true)),silent=TRUE)
 }
 if("SM" %in% samplers){
-  sm.anchor.probs <- c(1,1,1)/3
+  sm.anchor.probs <- c(0.05,0.95)
   if(validated){
     pairs <- which(upper.tri(v$incompatible) & v$incompatible==0,arr.ind=TRUE)
   }else{
@@ -289,7 +289,7 @@ if("SM" %in% samplers){
   sm.ups <- 3
   if(nrow(pairs)==0){
     pairs <- matrix(c(1,1),1,2)
-    cdf <- matrix(1,1,2)
+    cdf <- matrix(1,1,1)
     sm.ups <- 0
   }else{
     llr <- numeric(nrow(pairs))
@@ -308,9 +308,8 @@ if("SM" %in% samplers){
         }
       }
     }
-    w.amb <- exp(-0.5*abs(llr))
     w.match <- plogis(llr)
-    cdf <- cbind(cumsum(w.amb/sum(w.amb)),cumsum(w.match/sum(w.match)))
+    cdf <- matrix(cumsum(w.match/sum(w.match)),ncol=1)
     cdf[nrow(cdf),] <- 1
   }
   conf$addSampler(target="y.true",type='IDSamplerSM',control=c(base.control,list(N.node=N.node,
