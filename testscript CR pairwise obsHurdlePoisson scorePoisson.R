@@ -163,8 +163,6 @@ end.time <- Sys.time()
 end.time - start.time  # total time for compilation, replacing samplers, and fitting
 end.time - start.time2 # post-compilation run time
 
-print(check.CR.state(Cmodel,nimbuild))
-
 mvSamples <- as.matrix(Cmcmc$mvSamples)
 plot(mcmc(mvSamples[500:nrow(mvSamples),])) #discarding some burnin here. Can't plot 1st sample which is all NA
 

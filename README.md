@@ -21,7 +21,7 @@ Each version has five scripts (40 R model scripts in total). For example, the Be
 - `Nimble Functions CR pairwise obsBernoulli scorePoisson.R`: custom likelihoods and MCMC samplers.
 - `testscript CR pairwise obsBernoulli scorePoisson.R`: simulate, initialize, configure, compile and fit.
 
-Run the desired testscript from the repository root in a fresh R session. Restart R between versions because custom NIMBLE functions use common names. Each version is self-contained within its five scripts, so versions can be modified independently. The posterior test and automated test runner are repository-wide utilities. Requires NIMBLE, coda and vioplot; VGAM is used for hurdle-Poisson simulation. The simulation and initialization function names match their filenames without `.R`.
+Run the desired testscript from the repository root in a fresh R session. Restart R between versions because custom NIMBLE functions use common names. Each version is self-contained within its five scripts, so versions can be modified independently. Requires NIMBLE, coda and vioplot; VGAM is used for hurdle-Poisson simulation. The simulation and initialization function names match their filenames without `.R`.
 
 The standard and validation-enabled versions target the same posterior when no validation labels are supplied. Standard versions operate on individual samples; validation-enabled versions operate on confirmed-match components, including singleton samples.
 
@@ -51,7 +51,7 @@ These models use unordered-z [N-prior data augmentation](https://github.com/bena
 
 The current CR models use `N ~ dpois(lambda.N)`, subject to the augmentation limit `M`.
 
-Choose `M` large enough that posterior mass near the augmentation limit is negligible in an ecological analysis. The posterior tests deliberately use a small `M`, with the same truncation in the reference calculation and MCMC.
+Choose `M` large enough that posterior mass near the augmentation limit is negligible in an ecological analysis.
 
 Under homogeneous nonspatial detection ($M_0$) and a Poisson abundance prior, the number of undetected individuals has a truncated Poisson full conditional with mean $\lambda_N(1-p_y)^K$ before truncation and upper limit `M-n`. This permits a joint Gibbs update of abundance and membership. Both current CR observation models have this full conditional. We retain the more general Metropolis–Hastings (MH) update to facilitate extensions involving individual detection heterogeneity, spatial detection and additional individual-level latent variables.
 
@@ -107,6 +107,8 @@ The `data$validation` matrix has dimensions `n.samples x n.samples`, with 0 or N
 
 The fused `dPairScores()` distribution retains every observed score exactly once but returns zero probability (negative infinity on the log scale) if any supplied validation label is contradicted. With all scores retained and selection based only on observed scores or other observed data, the selection mechanism is ignorable. No second score likelihood, score truncation correction or inverse-probability weighting is required. This does not imply finite-sample unbiasedness, guarantee identifiability or remove the conditional-independence assumption for scores. Human validation errors would require a different model.
 
+The validation model also assumes that every selected pair can be definitively verified, or that, conditional on the observed scores and any other observed information used to select or verify pairs, the probability of obtaining a definitive label does not depend on whether the pair is truly a match or a nonmatch. Pairs that cannot be verified should be coded as unknown (0 or NA), not as nonmatches. If true matches and nonmatches differ in their probability of verification after conditioning on the observed data, the verification process is informative; ignoring it can bias inference. In this case, a model for the verification process or a different validation design is needed.
+
 Initialization uses conservative complete-linkage clustering of components and respects all constraints. The `initTrue` option is checked against the constraints. If the initialized partition exceeds `M`, raise `M` or supply more informative initialization parameters.
 
 ## Custom MCMC samplers
@@ -158,122 +160,6 @@ The Bernoulli ID sampler supports exchanges of at most one overlapping recipient
 - Full affected encounter histories are used in MH ratios, including nondetections. Validation constraints and Bernoulli restrictions are checked before accepting proposals.
 - No score-mean ordering constraint is imposed.
 - Simulators reject zero simulated individuals or fewer than two samples; hurdle simulators preserve matrix dimensions when only one individual is detected.
-
-## Posterior tests of the custom samplers
-
-`exact test samplers.R` compares the MCMC distribution of abundance and unlabeled identity partitions against an independently calculated reference posterior. Detection, score-distribution and abundance-prior parameters are held fixed. This tests latent-state updates, not parameter recovery.
-
-### Reference posterior calculation
-
-1. Construct a small fixed dataset with six samples and augmentation limit `M=7`. Integer scores include deliberately missing values; MultiCat can include a pair with only one classifier missing.
-2. Enumerate all 203 unlabeled partitions before constraints, discard incompatible partitions, and consider every feasible abundance from detected abundance `n` to `M`.
-3. Evaluate each possible individual encounter history likelihood, including all-zero histories for undetected individuals. Calculate joint posterior probabilities using the Poisson abundance prior, score likelihood, encounter likelihood, combinatorial correction for sample assignments when applicable and the label multiplicity $N!/(N-n)!$. Normalize over admissible partitions and N.
-4. Compile the selected model and run the specified samplers. Discard burn-in and compare posterior frequencies with the reference. Relabel IDs by order of first appearance to remove arbitrary individual labels.
-
-### Running individual tests
-
-Restart R (Ctrl+Shift+F10), open the posterior test from the repository root, edit the settings and source the script. Restart R between model variants.
-
-```r
-obs <- "Bernoulli" #"Hurdle" or "Bernoulli"
-score <- "Poisson" #"Poisson" or "MultiCat"
-validation.mode <- "none" #"none", "zero" or "validate"
-samplers <- c("Z","SM") #c("ID","Z"), c("Z","SM") or c("ID","Z","SM")
-niter <- 300000
-seed <- 1
-lambda.N <- 4
-napair <- c(1,5)
-shared.score.pars <- FALSE #MultiCat only
-burn <- 0.1
-wd <- "."
-
-```
-
-Use 1,000 iterations for a quick compilation and execution check, then longer chains for posterior comparisons. Test `ID+Z`, `Z+SM` and `ID+Z+SM` separately so that one identity-update mechanism cannot conceal deficiencies in another. Validation mode `none` uses the standard model; `zero` uses the validation-enabled implementation without labels; `validate` supplies a confirmed match and nonmatch. Standard and zero-validation versions should have the same reference posterior for identical data and parameters; their MCMC trajectories need not be identical. Increasing `lambda.N` (e.g., to 20) tests behavior near `M`. For MultiCat, test both shared and separate parameters.
-
-Use an unconstrained missing-score pair with reference match probability appreciably greater than zero and less than one to test missing-score handling. The pair in the example spans different occasions. Set `napair <- integer(0)` to disable deliberately missing scores.
-
-The original individual test default `(2,5)` is a structurally prohibited same-occasion pair under Bernoulli; use `(1,5)` for the missing-score test instead. The validation case supplies a confirmed match (1,2) and nonmatch (1,4).
-
-Optional command-line execution is also supported, for example:
-
-```sh
-Rscript "exact test samplers.R" Bernoulli Z,SM 300000 1 Poisson none
-Rscript "exact test samplers.R" Hurdle ID,Z,SM 300000 1 MultiCat validate
-```
-
-The arguments are observation model, sampler combination, iterations, seed, score distribution, and validation mode. In command-line runs, environment variables `LN`, `NAPAIR`, `SHARED`, `BURN`, and `WD` can override the corresponding settings at the top of the script.
-
-### Interpreting the results
-
-Total variation distance (TV) is half the sum of absolute differences in probability across the states of two distributions. It ranges from zero (identical distributions) to one (disjoint support).
-
-| Output | Interpretation |
-|---|---|
-| `TV(N)` | Difference between reference and sampled marginal abundance distributions. |
-| `TV(partition)` | Difference between reference and sampled distributions of unlabeled identity partitions. |
-| `TV(joint)` | Difference between reference and sampled joint distributions of abundance and identity partitions. This checks their association as well as their marginal distributions. |
-| `TV(half vs half)` | Difference between partition distributions in the two halves of the retained chain; an informal reference for Monte Carlo variability and mixing, not a formal significance test. |
-| `E[N] exact` and `mcmc` | Reference and sampled posterior mean abundance. Agreement alone is insufficient to establish correctness. |
-| `Missing-score pair match probability` | Reference and sampled probability that the deliberately missing-score pair shares an identity. |
-| `N exact` and `N MCMC` | Reference and sampled probabilities for each feasible abundance, in increasing order. |
-| Top six partitions | Reference and sampled probabilities of the six most probable reference partitions. For example, `122314` assigns samples 1 and 5 to one individual, samples 2 and 3 to another, and samples 4 and 6 to two other individuals. |
-| `Stored/recalculated logProb` | Cached model log probability and the result of recalculating it at the final state; these should agree numerically. The script also checks sampled support and final ID, encounter history, capture count, membership, and abundance consistency. |
-
-`check.CR.state()` is defined in each custom functions file and called in all eight regular test scripts. It independently reconstructs encounter histories and checks membership, abundance, validation (when applicable), Bernoulli occasion constraints and stored versus recalculated log probability.
-
-Agreement provides evidence of sampler correctness for tested cases, not a proof for all datasets or evidence of adequate parameter recovery or mixing on realistic datasets.
-
-### Automated testing and assessment
-
-Open the self-contained `run all tests.R` in RStudio from the repository root. The same runner works in the CR and SCR repositories and detects the model family. No additional packages are needed for the runner itself; individual tests require the model dependencies.
-
-```r
-test.level <- "full" #"quick" or "full"
-n.cores <- 4
-niter.quick <- 1000
-niter.full <- 300000
-seeds <- 1
-tv.tolerance <- 0.03
-half.tolerance <- 0.03
-assessment.confidence <- 0.99
-```
-
-The default grid contains 36 configurations: two observation models, two score distributions, three validation modes and three sampler combinations. Each runs in a separate R process. Quick tests use fewer iterations to detect initialization, compilation, execution and state-consistency failures early; full tests perform the same checks and assess posterior agreement. Quick tests are optional. Expand the grid with `lambda.N.values <- c(4,20)`, `shared.score.values <- c(FALSE,TRUE)`, additional seeds or missing-score pairs (`napairs`). Score grouping is tested only where relevant. Parameter recovery simulations are not included.
-
-The script ends with:
-
-```r
-test.summary <- run.tests()
-
-test.assessment <- assess.tests()
-```
-
-Source the entire script to run and assess tests. To assess existing results without rerunning MCMC, load the settings and function definitions and execute only the last line. Both calls use `test.level` to select the results directory.
-
-Results are saved in `automated tests/quick/` or `automated tests/full/`:
-
-- `test.summary.csv`: settings, execution status, warnings/errors, elapsed time and posterior diagnostics.
-- `test.results.rds`: reference and sampled posterior distributions, state checks and ordered joint-state indices in newer runs.
-- Per-configuration `test.log`, `settings.rds` and `result.rds`: detailed output and resumable results.
-- `test.assessment.csv` and `test.assessment.rds`: automated verdicts and reasons.
-
-A failed or crashed process does not stop the remaining configurations. With `resume <- TRUE`, successful configurations are skipped if settings, source hashes and software versions match. Set `resume <- FALSE` to rerun. Editing source files or changing iteration counts can invalidate previous results.
-
-The automated assessment checks execution, saved-state consistency, reference posterior equivalence between standard and zero-validation versions when both are available, and posterior agreement. A status of `completed` means execution and state checks succeeded, not that posterior agreement is established.
-
-| Verdict | Interpretation |
-|---|---|
-| `QUICK_PASS` | Execution, state and available reference checks passed; posterior accuracy not assessed. |
-| `PASS` | Observed joint TV is consistent with estimated Monte Carlo error, the estimated upper bound on the true posterior TV discrepancy is within tolerance, and no mixing warning was flagged. |
-| `SCREEN_PASS` | Older results without ordered draws meet joint and half-chain partition TV tolerances; this is a practical screen, not an autocorrelation-adjusted pass. |
-| `REVIEW_SCREEN` | Older results exceed a screening tolerance; obtain ordered draws for a more informative assessment. |
-| `REVIEW_POSTERIOR` | Discrepancy exceeds estimated Monte Carlo uncertainty, even if practically small. |
-| `INCONCLUSIVE` | Insufficient precision or a mixing warning; longer runs, different initial states or improved proposals may be needed. |
-| `FAIL_POSTERIOR` | Discrepancy exceeds the practical tolerance after accounting for estimated Monte Carlo uncertainty. |
-| `FAIL_EXECUTION`, `FAIL_STATE`, `FAIL_REFERENCE`, `FAIL_ASSESSMENT`, `INCOMPLETE` | Inspect the reason and corresponding test log. |
-
-The joint TV tolerance of 0.03 is a configurable practical accuracy requirement: a TV distance at most 0.03 bounds the difference in probability of any posterior event by three percentage points. It is not a universal statistical cutoff. For new full results, nonoverlapping batch means of joint-state indicators at two batch lengths (50 and 100 batches) account approximately for autocorrelation. Gaussian multiplier simulations estimate an upper confidence bound on Monte Carlo error measured in TV distance (`mc.radius` in the output), and the larger estimate from the two batch lengths is used. The triangle inequality gives approximate bounds on the true posterior TV discrepancy by adding or subtracting this estimated Monte Carlo error bound from observed TV (with the lower bound constrained to be nonnegative). The confidence level is per configuration, not familywise. The assessment also screens for unvisited reference mass, half-chain joint TV disagreement and sensitivity to batch length. At least 10,000 retained draws are required for this batch-means assessment.
 
 ## Related work and repositories
 
