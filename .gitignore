@@ -8,3 +8,5 @@
 /run all tests.R
 /exact test samplers.R
 /README-testing.md
+old files/
+*.Rproj
